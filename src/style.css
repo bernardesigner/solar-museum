@@ -1,0 +1,867 @@
+/* CSS do Museu Cósmico - Sistema Solar */
+
+:root {
+  /* Paleta de Cores Espacial e Moderna */
+  --bg-deep: #030308;
+  --bg-card: rgba(10, 15, 30, 0.6);
+  --bg-card-hover: rgba(18, 25, 48, 0.75);
+  --border-glass: rgba(255, 255, 255, 0.1);
+  --border-focus: #00d2ff;
+  
+  --text-primary: #ffffff;
+  --text-secondary: #a0aec0;
+  --text-muted: #718096;
+  
+  --glow-sun: #ffd700;
+  --glow-earth: #00d2ff;
+  --glow-mars: #ff4500;
+  --glow-gas: #e0a96d;
+  --glow-ice: #87ceeb;
+  
+  /* Fontes e Espaçamentos */
+  --font-display: 'Orbitron', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-body: 'Outfit', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  
+  --sidebar-width: 240px;
+  --panel-width: 420px;
+  --transition-smooth: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+
+/* Reset Geral */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow-x: hidden;
+  background-color: var(--bg-deep);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Scrollbar Personalizada */
+::-webkit-scrollbar {
+  width: 6px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.3);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+/* Canvas do Three.js */
+#webgl-canvas {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 1;
+  pointer-events: auto;
+}
+
+/* Skip Link para Teclado */
+.skip-link {
+  position: absolute;
+  top: -100px;
+  left: 20px;
+  background: var(--border-focus);
+  color: #000;
+  padding: 10px 20px;
+  font-weight: bold;
+  z-index: 10000;
+  border-radius: 4px;
+  transition: top 0.2s;
+  text-decoration: none;
+}
+.skip-link:focus {
+  top: 20px;
+}
+
+/* Overlay de Loading */
+.loader-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: #03030b;
+  z-index: 9999;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  transition: opacity 0.8s ease-out, visibility 0.8s;
+}
+
+.loader-overlay.fade-out {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.loader-content {
+  text-align: center;
+  width: 90%;
+  max-width: 450px;
+}
+
+.loader-title {
+  font-family: var(--font-display);
+  font-size: 2.5rem;
+  letter-spacing: 0.3rem;
+  margin-bottom: 0.5rem;
+  background: linear-gradient(to right, #fff, #87ceeb, #fff);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.loader-subtitle {
+  color: var(--text-secondary);
+  font-size: 0.95rem;
+  margin-bottom: 2rem;
+  letter-spacing: 0.1rem;
+}
+
+.loader-bar-container {
+  width: 100%;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 2px;
+  overflow: hidden;
+  margin-bottom: 1rem;
+}
+
+.loader-bar {
+  width: 0%;
+  height: 100%;
+  background: linear-gradient(90deg, #0055ff, var(--border-focus));
+  box-shadow: 0 0 8px var(--border-focus);
+  transition: width 0.1s ease;
+}
+
+.loader-percentage {
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  color: var(--border-focus);
+}
+
+/* Container de Interface (HUD) */
+.ui-container {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 10;
+  pointer-events: none; /* Permite interações com o canvas por trás */
+  display: grid;
+  grid-template-columns: var(--sidebar-width) 1fr var(--panel-width);
+  grid-template-rows: auto 1fr auto;
+  grid-template-areas:
+    "header header header"
+    "sidebar main panel"
+    "footer footer footer";
+  padding: 1.5rem;
+  gap: 1.5rem;
+}
+
+/* Habilitar eventos para elementos da UI */
+.ui-container button,
+.ui-container nav,
+.ui-container main,
+.ui-container footer,
+.modal-content {
+  pointer-events: auto;
+}
+
+/* Efeito Frosted Glass Premium */
+.frosted {
+  background: var(--bg-card);
+  backdrop-filter: blur(16px) saturate(180%);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  border: 1px solid var(--border-glass);
+  border-radius: 12px;
+  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5);
+}
+
+/* Cabeçalho */
+.main-header {
+  grid-area: header;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem 1.5rem;
+  background: rgba(3, 3, 11, 0.4);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--border-glass);
+  border-radius: 12px;
+}
+
+.logo-area {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.logo-icon {
+  font-size: 2rem;
+}
+
+.museum-title {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: 0.15rem;
+  color: var(--text-primary);
+}
+
+.museum-subtitle {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.05rem;
+}
+
+/* Barra de Configurações / Acessibilidade */
+.settings-bar {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.icon-button {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: var(--text-primary);
+  padding: 0.5rem 0.8rem;
+  border-radius: 6px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-family: var(--font-body);
+  font-size: 0.8rem;
+  font-weight: 500;
+  transition: var(--transition-smooth);
+}
+
+.icon-button:hover {
+  background: rgba(255, 255, 255, 0.15);
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+.icon-button:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+/* Sidebar de Navegação Rápida */
+.navigation-sidebar {
+  grid-area: sidebar;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-self: center;
+  padding: 1.5rem 1rem;
+  max-height: calc(100vh - 160px);
+  overflow-y: auto;
+  border-radius: 12px;
+}
+
+.nav-links {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.nav-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-secondary);
+  text-align: left;
+  padding: 0.6rem 0.8rem;
+  cursor: pointer;
+  font-family: var(--font-display);
+  font-size: 0.75rem;
+  letter-spacing: 0.05rem;
+  border-left: 2px solid rgba(255, 255, 255, 0.1);
+  transition: var(--transition-smooth);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.nav-btn:hover {
+  color: var(--text-primary);
+  border-left-color: rgba(255, 255, 255, 0.5);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.nav-btn.active {
+  color: var(--border-focus);
+  border-left-color: var(--border-focus);
+  font-weight: 700;
+  background: rgba(0, 210, 255, 0.08);
+}
+
+.nav-btn:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: -2px;
+}
+
+.nav-btn .nav-symbol {
+  font-size: 0.9rem;
+  opacity: 0.7;
+}
+
+/* Painel de Informações Principal (Frosted Glass Card) */
+.info-card-container {
+  grid-area: panel;
+  align-self: center;
+  max-height: calc(100vh - 160px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.info-card {
+  padding: 1.75rem;
+  border-radius: 12px;
+  overflow: hidden;
+  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.4s;
+  opacity: 0;
+  transform: translateX(30px);
+  pointer-events: none;
+}
+
+.info-card.visible {
+  opacity: 1;
+  transform: translateX(0);
+  pointer-events: auto;
+}
+
+.card-header {
+  margin-bottom: 1.25rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  padding-bottom: 1rem;
+}
+
+.planet-type {
+  font-family: var(--font-display);
+  font-size: 0.75rem;
+  letter-spacing: 0.15rem;
+  text-transform: uppercase;
+  color: var(--border-focus);
+  margin-bottom: 0.25rem;
+}
+
+.planet-title {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 900;
+  letter-spacing: 0.1rem;
+  line-height: 1.1;
+  margin-bottom: 0.5rem;
+}
+
+.planet-intro {
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+
+/* Grid de Estatísticas Rápidas */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+}
+
+.stat-box {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 8px;
+  padding: 0.6rem;
+}
+
+.stat-label {
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  letter-spacing: 0.05rem;
+  margin-bottom: 0.15rem;
+}
+
+.stat-value {
+  font-family: var(--font-display);
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+/* Abas de Navegação Interna do Card */
+.card-tabs {
+  display: flex;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  margin-bottom: 1.25rem;
+}
+
+.tab-btn {
+  flex: 1;
+  background: transparent;
+  border: none;
+  color: var(--text-secondary);
+  padding: 0.5rem 0;
+  cursor: pointer;
+  font-family: var(--font-display);
+  font-size: 0.7rem;
+  letter-spacing: 0.05rem;
+  border-bottom: 2px solid transparent;
+  transition: var(--transition-smooth);
+}
+
+.tab-btn:hover {
+  color: var(--text-primary);
+}
+
+.tab-btn.active {
+  color: var(--border-focus);
+  border-bottom-color: var(--border-focus);
+  font-weight: bold;
+}
+
+.tab-btn:focus-visible {
+  outline: 1px solid var(--border-focus);
+}
+
+/* Conteúdo das Abas */
+.tab-content-pane {
+  display: none;
+  font-size: 0.88rem;
+  line-height: 1.6;
+  color: var(--text-secondary);
+  max-height: 250px;
+  overflow-y: auto;
+  padding-right: 0.25rem;
+}
+
+.tab-content-pane.active {
+  display: block;
+}
+
+.tab-content-pane p {
+  margin-bottom: 0.75rem;
+}
+
+.tab-content-pane ul {
+  list-style-type: none;
+  margin-left: 0.25rem;
+}
+
+.tab-content-pane li {
+  margin-bottom: 0.5rem;
+  position: relative;
+  padding-left: 1rem;
+}
+
+.tab-content-pane li::before {
+  content: "✦";
+  position: absolute;
+  left: 0;
+  color: var(--border-focus);
+  font-size: 0.7rem;
+}
+
+/* Seção Astrobiológica Destaque */
+.astrobiology-alert {
+  background: rgba(0, 210, 255, 0.08);
+  border: 1px solid rgba(0, 210, 255, 0.2);
+  border-radius: 8px;
+  padding: 0.75rem;
+  margin-top: 1rem;
+}
+
+.astro-title {
+  font-family: var(--font-display);
+  font-size: 0.75rem;
+  color: var(--border-focus);
+  letter-spacing: 0.05rem;
+  margin-bottom: 0.25rem;
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.astro-text {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+/* Rodapé / Controles */
+.controls-footer {
+  grid-area: footer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem 1.5rem;
+  border-radius: 12px;
+}
+
+.mode-selector {
+  display: flex;
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid var(--border-glass);
+  padding: 2px;
+  border-radius: 8px;
+}
+
+.mode-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-secondary);
+  padding: 0.5rem 1rem;
+  font-family: var(--font-display);
+  font-size: 0.75rem;
+  letter-spacing: 0.05rem;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: var(--transition-smooth);
+}
+
+.mode-btn:hover {
+  color: var(--text-primary);
+}
+
+.mode-btn.active {
+  background: var(--border-focus);
+  color: #000;
+  font-weight: 700;
+}
+
+.mode-btn:focus-visible {
+  outline: 2px solid var(--border-focus);
+}
+
+/* Navegação da Exposição */
+.tour-nav {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid var(--border-glass);
+  border-radius: 8px;
+  padding: 0.25rem 0.5rem;
+}
+
+.nav-arrow-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-primary);
+  font-size: 1.25rem;
+  width: 32px;
+  height: 32px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  transition: var(--transition-smooth);
+}
+
+.nav-arrow-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--border-focus);
+}
+
+.nav-arrow-btn:focus-visible {
+  outline: 2px solid var(--border-focus);
+}
+
+.progress-indicator {
+  font-family: var(--font-display);
+  font-size: 0.85rem;
+  letter-spacing: 0.1rem;
+  color: var(--text-secondary);
+  min-width: 60px;
+  text-align: center;
+}
+
+/* Botão de Visão Geral */
+.overview-btn {
+  background: linear-gradient(135deg, #44337a, #1a153b);
+  border: 1px solid rgba(127, 90, 240, 0.3);
+  color: var(--text-primary);
+  padding: 0.5rem 1.25rem;
+  border-radius: 8px;
+  font-family: var(--font-display);
+  font-size: 0.75rem;
+  letter-spacing: 0.05rem;
+  cursor: pointer;
+  transition: var(--transition-smooth);
+}
+
+.overview-btn:hover {
+  background: linear-gradient(135deg, #553c9a, #231b54);
+  border-color: rgba(127, 90, 240, 0.6);
+  box-shadow: 0 0 10px rgba(127, 90, 240, 0.4);
+}
+
+.overview-btn:focus-visible {
+  outline: 2px solid var(--border-focus);
+}
+
+/* Modais de Ajuda */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.75);
+  z-index: 100;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.modal-content {
+  width: 90%;
+  max-width: 500px;
+  padding: 2.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.modal-content h2 {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  letter-spacing: 0.1rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  padding-bottom: 0.75rem;
+}
+
+.controls-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.control-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.85rem;
+  gap: 1rem;
+}
+
+.control-item kbd {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 4px;
+  padding: 0.25rem 0.5rem;
+  font-family: monospace;
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.control-item span {
+  color: var(--text-secondary);
+  text-align: right;
+}
+
+.modal-close-btn {
+  background: var(--border-focus);
+  color: #000;
+  font-family: var(--font-display);
+  font-size: 0.8rem;
+  font-weight: 700;
+  border: none;
+  padding: 0.6rem;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: var(--transition-smooth);
+}
+
+.modal-close-btn:hover {
+  background: #00b8e6;
+  box-shadow: 0 0 10px var(--border-focus);
+}
+
+/* Container de Scroll Invisível */
+.scroll-container {
+  width: 100%;
+  height: auto;
+  pointer-events: none; /* Mantém interações livres pro canvas se necessário, mas o body rolará */
+}
+
+.scroll-section {
+  width: 100%;
+  height: 150vh; /* Altura do scroll de cada etapa */
+  position: relative;
+}
+
+.scroll-section:first-of-type {
+  height: 100vh; /* Primeira seção de entrada */
+}
+
+.scroll-section:last-of-type {
+  height: 120vh; /* Última seção */
+}
+
+/* Helpers Acessibilidade */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
+}
+
+/* Estado de Animação Reduzida */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Estilos de Botão Ativo e Pressão */
+button[aria-pressed="true"] {
+  border-color: var(--border-focus) !important;
+  box-shadow: inset 0 0 5px rgba(0, 210, 255, 0.3);
+  color: var(--border-focus) !important;
+}
+
+/* --- Layout Responsivo (Media Queries) --- */
+
+/* Telas Médias / Tablets */
+@media (max-width: 1024px) {
+  .ui-container {
+    grid-template-columns: 80px 1fr 340px;
+    padding: 1rem;
+    gap: 1rem;
+    --sidebar-width: 80px;
+    --panel-width: 340px;
+  }
+  
+  .nav-btn .nav-name {
+    display: none; /* Oculta os nomes na barra lateral para economizar espaço */
+  }
+  
+  .nav-btn {
+    justify-content: center;
+    border-left: none;
+    border-bottom: 2px solid rgba(255, 255, 255, 0.1);
+    padding: 0.8rem;
+  }
+  
+  .nav-btn.active {
+    border-bottom-color: var(--border-focus);
+    border-left-color: transparent;
+  }
+}
+
+/* Telas Pequenas / Mobile */
+@media (max-width: 768px) {
+  .ui-container {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr auto;
+    grid-template-areas:
+      "header"
+      "main"
+      "footer";
+    padding: 0.75rem;
+    gap: 0.75rem;
+  }
+  
+  /* Esconder sidebar de navegação rápida em mobile */
+  .navigation-sidebar {
+    display: none;
+  }
+  
+  .info-card-container {
+    grid-area: main;
+    align-self: flex-end;
+    margin-bottom: 1rem;
+    width: 100%;
+    max-width: 100%;
+    max-height: 45vh; /* Ocupa metade da tela verticalmente */
+  }
+  
+  .info-card {
+    padding: 1.25rem;
+  }
+  
+  .planet-title {
+    font-size: 1.5rem;
+  }
+  
+  .stats-grid {
+    grid-template-columns: repeat(4, 1fr); /* Estatísticas em linha */
+    gap: 0.4rem;
+  }
+  
+  .stat-box {
+    padding: 0.4rem;
+  }
+  
+  .stat-label {
+    font-size: 0.5rem;
+  }
+  
+  .stat-value {
+    font-size: 0.7rem;
+  }
+  
+  .controls-footer {
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 0.75rem;
+    background: rgba(3, 3, 11, 0.85);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--border-glass);
+    border-radius: 12px;
+  }
+  
+  .mode-selector, .tour-nav, .overview-btn {
+    width: 100%;
+    justify-content: center;
+  }
+  
+  .mode-btn {
+    flex: 1;
+    text-align: center;
+  }
+  
+  .main-header {
+    padding: 0.75rem;
+  }
+  
+  .museum-title {
+    font-size: 1rem;
+  }
+  
+  .icon-button .btn-text {
+    display: none; /* Esconde texto nos botões de acessibilidade em telas pequenas */
+  }
+}

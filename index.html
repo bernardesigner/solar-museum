@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🪐</text></svg>" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Uma exposição interativa em 3D pelo Sistema Solar. Explore planetas, luas, órbitas e dados científicos de forma imersiva." />
+    <title>Exposição Interativa: O Sistema Solar | Museu Cósmico</title>
+    <!-- Google Fonts for premium typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800;900&family=Outfit:wght@300;400;500;700&display=swap" rel="stylesheet">
+  </head>
+  <body>
+    <!-- Skip link for keyboard accessibility -->
+    <a href="#main-ui" class="skip-link">Pular para a interface principal</a>
+
+    <!-- Canvas para renderização 3D do Three.js -->
+    <canvas id="webgl-canvas" aria-hidden="true"></canvas>
+
+    <!-- Indicador de Carregamento -->
+    <div id="loader" class="loader-overlay" role="status" aria-live="polite">
+      <div class="loader-content">
+        <h1 class="loader-title">MUSEU CÓSMICO</h1>
+        <p class="loader-subtitle">Carregando o Sistema Solar...</p>
+        <div class="loader-bar-container">
+          <div class="loader-bar" id="loader-bar"></div>
+        </div>
+        <p class="loader-percentage" id="loader-percentage">0%</p>
+      </div>
+    </div>
+
+    <!-- UI Overlay Fixa (Heads-Up Display) -->
+    <div id="main-ui" class="ui-container" role="main">
+      
+      <!-- Cabeçalho Principal -->
+      <header class="main-header">
+        <div class="logo-area">
+          <span class="logo-icon" aria-hidden="true">🪐</span>
+          <div>
+            <h1 class="museum-title">MUSEU CÓSMICO</h1>
+            <p class="museum-subtitle">Exposição Sistema Solar</p>
+          </div>
+        </div>
+        
+        <!-- Painel de Configurações / Acessibilidade -->
+        <div class="settings-bar" role="toolbar" aria-label="Opções e Acessibilidade">
+          <button id="btn-reduce-motion" class="icon-button" title="Reduzir Animações (Movimento)" aria-pressed="false">
+            <span class="icon" aria-hidden="true">🔄</span>
+            <span class="btn-text">Movimento</span>
+          </button>
+          <button id="btn-quality" class="icon-button" title="Alternar Qualidade Gráfica" aria-label="Qualidade Gráfica: Alta">
+            <span class="icon" aria-hidden="true">⚡</span>
+            <span class="btn-text">Gráficos: Altos</span>
+          </button>
+          <button id="btn-help" class="icon-button" title="Mostrar Guia de Controles" aria-haspopup="dialog">
+            <span class="icon" aria-hidden="true">❓</span>
+            <span class="btn-text">Ajuda</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Painel Lateral de Navegação (Quick Links) -->
+      <nav class="navigation-sidebar" aria-label="Navegação entre corpos celestes">
+        <div class="nav-links" id="sidebar-nav-links">
+          <!-- Gerado dinamicamente via Javascript -->
+        </div>
+      </nav>
+
+      <!-- Painel Central de Informações (Frosted Glass Panel) -->
+      <main id="info-panel" class="info-card-container" aria-live="polite">
+        <!-- O conteúdo será injetado dinamicamente correspondente ao corpo ativo -->
+        <article class="info-card" id="active-card">
+          <!-- Estrutura preenchida pelo ui.js -->
+        </article>
+      </main>
+
+      <!-- Controles Inferiores (Modo de Navegação) -->
+      <footer class="controls-footer">
+        <!-- Modos de Câmera -->
+        <div class="mode-selector" role="radiogroup" aria-label="Modo de Câmera">
+          <button id="btn-mode-guided" class="mode-btn active" role="radio" aria-checked="true">
+            Modo Guiado (Trilho)
+          </button>
+          <button id="btn-mode-free" class="mode-btn" role="radio" aria-checked="false">
+            Modo Livre (Órbita)
+          </button>
+        </div>
+
+        <!-- Botões de Navegação Sequencial -->
+        <div class="tour-nav" role="navigation" aria-label="Navegação sequencial">
+          <button id="btn-prev" class="nav-arrow-btn" aria-label="Corpo celeste anterior" title="Anterior (Seta Esquerda)">
+            ←
+          </button>
+          <div class="progress-indicator">
+            <span id="current-step-num">1</span> / <span id="total-steps-num">14</span>
+          </div>
+          <button id="btn-next" class="nav-arrow-btn" aria-label="Próximo corpo celeste" title="Próximo (Seta Direita)">
+            →
+          </button>
+        </div>
+
+        <button id="btn-reset-overview" class="overview-btn" aria-label="Voltar para a Visão Geral do Sistema Solar">
+          Visão Geral 🌌
+        </button>
+      </footer>
+    </div>
+
+    <!-- Guia de Controles (Modal) -->
+    <div id="help-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-title" style="display: none;">
+      <div class="modal-content frosted">
+        <h2 id="modal-title">Guia de Controles do Museu</h2>
+        
+        <div class="controls-grid">
+          <div class="control-item">
+            <kbd>Scroll</kbd> ou <kbd>Arrastar (Touch)</kbd>
+            <span>Navega pelo caminho principal da exposição</span>
+          </div>
+          <div class="control-item">
+            <kbd>Setas Esquerda/Direita</kbd>
+            <span>Avança ou retrocede entre os corpos celestes</span>
+          </div>
+          <div class="control-item">
+            <kbd>Clique no Planeta / Lua</kbd>
+            <span>Abre informações detalhadas sobre o objeto</span>
+          </div>
+          <div class="control-item">
+            <kbd>Modo Livre</kbd>
+            <span>Use o botão esquerdo do mouse para girar a câmera e o scroll para dar zoom</span>
+          </div>
+        </div>
+
+        <button id="btn-close-help" class="modal-close-btn">Entendido</button>
+      </div>
+    </div>
+
+    <!-- Container Invisível para scroll (Para controlar ScrollTrigger) -->
+    <div class="scroll-container" id="scroll-container">
+      <!-- Seções geradas dinamicamente com base nos dados celestes -->
+    </div>
+
+    <!-- Anunciador de Acessibilidade (Apenas Leitores de Tela) -->
+    <div id="sr-announcer" class="sr-only" aria-live="assertive"></div>
+
+    <!-- Carregador Principal do App -->
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
